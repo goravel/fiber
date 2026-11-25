@@ -18,15 +18,42 @@ import (
 	foundationjson "github.com/goravel/framework/foundation/json"
 	mocksconfig "github.com/goravel/framework/mocks/config"
 	mocksfilesystem "github.com/goravel/framework/mocks/filesystem"
+	mocksfoundation "github.com/goravel/framework/mocks/foundation"
 	mockslog "github.com/goravel/framework/mocks/log"
 	"github.com/goravel/framework/session"
 	"github.com/goravel/framework/support/json"
 	"github.com/goravel/framework/validation"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 	"github.com/valyala/fasthttp"
 )
+
+func TestContextRequestPool(t *testing.T) {
+	preserveGlobals(t)
+
+	tests := []struct {
+		name string
+	}{
+		{name: "a pool miss makes no application call"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// A mock without expectations fails on any call.
+			App = mocksfoundation.NewApplication(t)
+			LogFacade = nil
+			ValidationFacade = nil
+
+			request, ok := contextRequestPool.New().(*ContextRequest)
+
+			require.True(t, ok)
+			assert.Nil(t, request.log)
+			assert.Nil(t, request.validation)
+		})
+	}
+}
 
 type ContextRequestSuite struct {
 	suite.Suite
@@ -521,7 +548,7 @@ func (s *ContextRequestSuite) TestFile() {
 		mockStorage := &mocksfilesystem.Storage{}
 		mockDriver := &mocksfilesystem.Driver{}
 		mockStorage.On("Disk", "local").Return(mockDriver).Once()
-		frameworkfilesystem.StorageFacade = mockStorage
+		frameworkfilesystem.StorageFacade = mockStorage //nolint:staticcheck // The framework still honors the deprecated variable.
 
 		fileInfo, err := ctx.Request().File("file")
 
@@ -588,7 +615,7 @@ func (s *ContextRequestSuite) TestFiles() {
 		mockStorage := &mocksfilesystem.Storage{}
 		mockDriver := &mocksfilesystem.Driver{}
 		mockStorage.On("Disk", "local").Return(mockDriver).Twice()
-		frameworkfilesystem.StorageFacade = mockStorage
+		frameworkfilesystem.StorageFacade = mockStorage //nolint:staticcheck // The framework still honors the deprecated variable.
 
 		filesInfo, err := ctx.Request().Files("files")
 		if err != nil {

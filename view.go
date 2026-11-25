@@ -8,6 +8,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	contractshttp "github.com/goravel/framework/contracts/http"
 	contractsession "github.com/goravel/framework/contracts/session"
+	contractsview "github.com/goravel/framework/contracts/view"
 )
 
 type View struct {
@@ -20,7 +21,24 @@ func NewView(instance fiber.Ctx, ctx *Context) *View {
 }
 
 func (receive *View) Make(view string, data ...any) contractshttp.Response {
-	shared := ViewFacade.GetShared()
+	return receive.makeWith(resolveViewFacade(), view, data...)
+}
+
+func (receive *View) First(views []string, data ...any) contractshttp.Response {
+	viewFacade := resolveViewFacade()
+	for _, view := range views {
+		if viewFacade.Exists(view) {
+			return receive.makeWith(viewFacade, view, data...)
+		}
+	}
+
+	panic("no view exists")
+}
+
+// makeWith renders view with the given view facade, so callers that already
+// resolved it do not resolve it again.
+func (receive *View) makeWith(viewFacade contractsview.View, view string, data ...any) contractshttp.Response {
+	shared := viewFacade.GetShared()
 	if receive.ctx != nil {
 		if session, ok := receive.ctx.Value(sessionKey).(contractsession.Session); ok {
 			token := session.Token()
@@ -50,16 +68,6 @@ func (receive *View) Make(view string, data ...any) contractshttp.Response {
 			panic(fmt.Sprintf("make %s view failed, data must be map or struct", view))
 		}
 	}
-}
-
-func (receive *View) First(views []string, data ...any) contractshttp.Response {
-	for _, view := range views {
-		if ViewFacade.Exists(view) {
-			return receive.Make(view, data...)
-		}
-	}
-
-	panic("no view exists")
 }
 
 func structToMap(data any) map[string]any {
