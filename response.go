@@ -2,7 +2,8 @@ package fiber
 
 import (
 	"bufio"
-	"net/url"
+	"io/fs"
+	"os"
 	"path/filepath"
 
 	"github.com/gofiber/fiber/v3"
@@ -41,7 +42,11 @@ func (r *DownloadResponse) Render() error {
 		return nil
 	}
 
-	return r.instance.Download(r.filepath, r.filename)
+	// Attachment types the response from the name; clear it so the file server types the file.
+	r.instance.Attachment(r.filename)
+	r.instance.Response().Header.Del(fiber.HeaderContentType)
+
+	return sendFile(r.instance, r.filepath)
 }
 
 type FileResponse struct {
@@ -54,11 +59,29 @@ func (r *FileResponse) Render() error {
 		return nil
 	}
 
-	dir, file := filepath.Split(r.filepath)
-	escapedFile := url.PathEscape(file)
-	escapedPath := filepath.Join(dir, escapedFile)
+	return sendFile(r.instance, r.filepath)
+}
 
-	return r.instance.SendFile(escapedPath)
+// osPathFS keeps fasthttp off its osFS branch, which rejects the colon of a Windows drive path.
+type osPathFS struct{}
+
+func (osPathFS) Open(name string) (fs.File, error) {
+	path := filepath.FromSlash(name)
+	if !filepath.IsAbs(path) {
+		path = string(filepath.Separator) + path
+	}
+
+	return os.Open(path)
+}
+
+// sendFile absolutizes because fiber skips that step when a file system is given.
+func sendFile(ctx fiber.Ctx, path string) error {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+
+	return ctx.SendFile(abs, fiber.SendFile{FS: osPathFS{}})
 }
 
 type JsonResponse struct {

@@ -200,13 +200,10 @@ func (s *GroupTestSuite) TestStatic() {
 }
 
 func (s *GroupTestSuite) TestStaticFile() {
-	file, err := os.CreateTemp("", "test")
-	assert.NoError(s.T(), err)
+	path := filepath.Join(s.T().TempDir(), "test file 100%.json")
+	assert.NoError(s.T(), os.WriteFile(path, []byte("{\"id\":1}"), 0755))
 
-	err = os.WriteFile(file.Name(), []byte("{\"id\":1}"), 0755)
-	assert.NoError(s.T(), err)
-
-	s.route.StaticFile("static-file", file.Name()).Name("static-file")
+	s.route.StaticFile("static-file", path).Name("static-file")
 
 	s.assert("GET", "/static-file", http.StatusOK, "{\"id\":1}")
 
