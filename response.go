@@ -5,6 +5,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 
 	"github.com/gofiber/fiber/v3"
 
@@ -69,6 +71,11 @@ func (osPathFS) Open(name string) (fs.File, error) {
 	path := filepath.FromSlash(name)
 	if !filepath.IsAbs(path) {
 		path = string(filepath.Separator) + path
+	}
+
+	// A colon past the drive letter names an NTFS stream; fasthttp's osFS rejects it too.
+	if runtime.GOOS == "windows" && strings.Contains(strings.TrimPrefix(path, filepath.VolumeName(path)), ":") {
+		return nil, fs.ErrNotExist
 	}
 
 	return os.Open(path)
