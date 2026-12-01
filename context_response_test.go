@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -45,6 +47,7 @@ func TestResponse(t *testing.T) {
 		expectCode          int
 		expectBody          string
 		expectBodyJson      string
+		expectDisposition   string
 		expectHeader        string
 		expectedCookieValue string
 	}{
@@ -192,6 +195,31 @@ func TestResponse(t *testing.T) {
 			expectCode: http.StatusOK,
 		},
 		{
+			name:   "File With Special Characters In Name",
+			method: "GET",
+			url:    "/file/special",
+			setup: func(method, url string) error {
+				path := filepath.Join(t.TempDir(), "a file 100%.txt")
+				if err := os.WriteFile(path, []byte("Goravel"), 0o644); err != nil {
+					return err
+				}
+
+				route.Get(url, func(ctx contractshttp.Context) contractshttp.Response {
+					return ctx.Response().File(path)
+				})
+
+				var err error
+				req, err = http.NewRequest(method, url, nil)
+				if err != nil {
+					return err
+				}
+
+				return nil
+			},
+			expectCode: http.StatusOK,
+			expectBody: "Goravel",
+		},
+		{
 			name:   "Download",
 			method: "GET",
 			url:    "/download",
@@ -208,7 +236,8 @@ func TestResponse(t *testing.T) {
 
 				return nil
 			},
-			expectCode: http.StatusOK,
+			expectCode:        http.StatusOK,
+			expectDisposition: `attachment; filename="README.md"`,
 		},
 		{
 			name:   "Header",
@@ -419,6 +448,10 @@ func TestResponse(t *testing.T) {
 			}
 			if test.expectHeader != "" {
 				assert.Equal(t, test.expectHeader, strings.Join(resp.Header.Values("Hello"), ""))
+			}
+
+			if test.expectDisposition != "" {
+				assert.Equal(t, test.expectDisposition, resp.Header.Get("Content-Disposition"))
 			}
 
 			if test.cookieName != "" {

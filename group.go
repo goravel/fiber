@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
-	"net/url"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -197,11 +195,7 @@ func (r *Group) Static(path, root string) contractsroute.Action {
 
 func (r *Group) StaticFile(path, filePath string) contractsroute.Action {
 	r.staticRoute(r.getFiberFullPath(path), false, func(c fiber.Ctx) error {
-		dir, file := filepath.Split(filePath)
-		escapedFile := url.PathEscape(file)
-		escapedPath := filepath.Join(dir, escapedFile)
-
-		return c.SendFile(escapedPath)
+		return sendFile(c, filePath)
 	})
 
 	return newAction(r.domain, contractshttp.MethodStaticFile, r.getFullPath(path), r.getHandlerName(nil))
