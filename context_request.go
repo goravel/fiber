@@ -26,11 +26,9 @@ import (
 	"github.com/valyala/fasthttp/fasthttpadaptor"
 )
 
+// The facades are assigned by NewContextRequest, so a pool miss resolves nothing.
 var contextRequestPool = sync.Pool{New: func() any {
-	return &ContextRequest{
-		log:        LogFacade,
-		validation: ValidationFacade,
-	}
+	return &ContextRequest{}
 }}
 
 type ContextRequest struct {

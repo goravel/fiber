@@ -106,7 +106,7 @@ func NewContext(c fiber.Ctx) *Context {
 
 func (c *Context) Request() http.ContextRequest {
 	if c.request == nil {
-		request := NewContextRequest(c, LogFacade, ValidationFacade)
+		request := NewContextRequest(c, resolveLogFacade(), resolveValidationFacade())
 		c.request = request
 	}
 

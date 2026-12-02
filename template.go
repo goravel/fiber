@@ -8,7 +8,6 @@ import (
 	"sync"
 
 	"github.com/gofiber/fiber/v3"
-	contractsview "github.com/goravel/framework/contracts/view"
 	frameworkview "github.com/goravel/framework/view"
 )
 
@@ -52,7 +51,7 @@ func NewTemplate(options RenderOptions) (*Template, error) {
 		Paths:      options.ExtraPaths,
 		FS:         options.ExtraFS,
 		Extensions: []string{".tmpl"},
-		Log:        LogFacade,
+		Log:        resolveLogFacade(),
 	}
 	if options.Delims != nil {
 		compileOptions.Delims = &frameworkview.Delims{Left: options.Delims.Left, Right: options.Delims.Right}
@@ -89,20 +88,6 @@ func NewTemplate(options RenderOptions) (*Template, error) {
 // template files.
 func DefaultTemplate() (fiber.Views, error) {
 	return NewTemplate(RenderOptions{})
-}
-
-// resolveViewFacade returns the view facade ServiceProvider.Boot assigned, or
-// resolves it from the container when the driver is used before Boot. nil when
-// neither is available, in which case only the application's views compile.
-func resolveViewFacade() contractsview.View {
-	if ViewFacade != nil {
-		return ViewFacade
-	}
-	if App != nil {
-		return App.MakeView()
-	}
-
-	return nil
 }
 
 // Compile-time assertion that viewsHolder satisfies fiber.Views.
