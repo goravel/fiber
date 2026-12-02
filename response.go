@@ -188,7 +188,7 @@ type StreamResponse struct {
 	writer   func(w contractshttp.StreamWriter) error
 }
 
-func (r *StreamResponse) Render() (err error) {
+func (r *StreamResponse) Render() error {
 	if invalidFiber(r.instance) {
 		return nil
 	}
@@ -196,10 +196,14 @@ func (r *StreamResponse) Render() (err error) {
 	r.instance.Status(r.code)
 
 	r.instance.RequestCtx().SetBodyStreamWriter(func(w *bufio.Writer) {
-		err = r.writer(w)
+		// fasthttp runs this callback in another goroutine after Render has returned,
+		// so the error must not be shared with Render.
+		if err := r.writer(w); err != nil && LogFacade != nil {
+			LogFacade.Error(err)
+		}
 	})
 
-	return err
+	return nil
 }
 
 // invalidFiber instance.RequestCtx() will be nil when the request is timeout,
