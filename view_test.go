@@ -11,6 +11,7 @@ import (
 	contractshttp "github.com/goravel/framework/contracts/http"
 	foundationjson "github.com/goravel/framework/foundation/json"
 	mocksconfig "github.com/goravel/framework/mocks/config"
+	mocksfoundation "github.com/goravel/framework/mocks/foundation"
 	mocksview "github.com/goravel/framework/mocks/view"
 	"github.com/goravel/framework/session"
 	"github.com/goravel/framework/support/file"
@@ -626,6 +627,38 @@ func TestView_First(t *testing.T) {
 
 			mockConfig.AssertExpectations(t)
 			mockView.AssertExpectations(t)
+		})
+	}
+}
+
+func TestView_First_ResolvesViewFacadeOnce(t *testing.T) {
+	prevApp, prevViewFacade := App, ViewFacade
+	t.Cleanup(func() {
+		App, ViewFacade = prevApp, prevViewFacade
+	})
+
+	tests := []struct {
+		name  string
+		views []string
+	}{
+		{name: "resolves the view facade once for several candidates", views: []string{"a.tmpl", "b.tmpl", "c.tmpl"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockView := mocksview.NewView(t)
+			mockView.EXPECT().Exists("a.tmpl").Return(false).Once()
+			mockView.EXPECT().Exists("b.tmpl").Return(false).Once()
+			mockView.EXPECT().Exists("c.tmpl").Return(true).Once()
+			mockView.EXPECT().GetShared().Return(map[string]any{}).Once()
+
+			mockApp := mocksfoundation.NewApplication(t)
+			mockApp.EXPECT().MakeView().Return(mockView).Once()
+			App = mockApp
+			ViewFacade = nil
+
+			resp := NewView(nil, nil).First(tt.views)
+			assert.NotNil(t, resp)
 		})
 	}
 }

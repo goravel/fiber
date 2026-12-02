@@ -505,6 +505,7 @@ func TestDefaultTemplate_EmbeddedViews(t *testing.T) {
 		mockView.EXPECT().Funcs().Return(nil).Once()
 
 		mockApp := mocksfoundation.NewApplication(t)
+		mockApp.EXPECT().MakeLog().Return(nil).Once()
 		mockApp.EXPECT().MakeView().Return(mockView).Once()
 		App = mockApp
 		ViewFacade = nil
