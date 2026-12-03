@@ -2,6 +2,7 @@ package fiber
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -13,8 +14,10 @@ import (
 	"github.com/gofiber/fiber/v3"
 	contractshttp "github.com/goravel/framework/contracts/http"
 	mocksconfig "github.com/goravel/framework/mocks/config"
+	mockslog "github.com/goravel/framework/mocks/log"
 	"github.com/goravel/framework/support/json"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestResponse(t *testing.T) {
@@ -781,6 +784,17 @@ func TestResponse_Stream(t *testing.T) {
 		})
 	})
 
+	writerErr := errors.New("stream writer failed")
+	route.Get("/stream-error", func(ctx contractshttp.Context) contractshttp.Response {
+		return ctx.Response().Status(http.StatusCreated).Stream(func(w contractshttp.StreamWriter) error {
+			if _, err := w.WriteString("partial response"); err != nil {
+				return err
+			}
+
+			return writerErr
+		})
+	})
+
 	req, err := http.NewRequest("GET", "/stream", nil)
 	assert.Nil(t, err)
 
@@ -796,6 +810,26 @@ func TestResponse_Stream(t *testing.T) {
 
 	assert.Equal(t, []string{"a", "b", "c"}, output)
 
+	t.Run("writer error", func(t *testing.T) {
+		previousLog := LogFacade
+		t.Cleanup(func() { LogFacade = previousLog })
+		mockLog := mockslog.NewLog(t)
+		mockLog.EXPECT().Error(writerErr).Once()
+		LogFacade = mockLog
+
+		req, err := http.NewRequest(http.MethodGet, "/stream-error", nil)
+		require.NoError(t, err)
+		req.Host = "example.com"
+
+		resp, err := route.Test(req)
+		require.NoError(t, err)
+		t.Cleanup(func() { assert.NoError(t, resp.Body.Close()) })
+
+		body, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusCreated, resp.StatusCode)
+		assert.Equal(t, "partial response", string(body))
+	})
 }
 
 type headerOriginMwType struct {
