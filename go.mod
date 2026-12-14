@@ -2,7 +2,7 @@ module github.com/goravel/fiber
 
 go 1.26.0
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/gofiber/fiber/v3 v3.7.0
