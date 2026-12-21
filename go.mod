@@ -55,7 +55,7 @@ require (
 	github.com/gofiber/schema v1.11.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gookit/color v1.6.3 // indirect
-	github.com/goravel/framework v1.18.1-0.20261216080656-c04aa0fac677
+	github.com/goravel/framework v1.19.0
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0 // indirect
 	github.com/jinzhu/inflection v1.0.0 // indirect
 	github.com/jinzhu/now v1.1.5 // indirect
